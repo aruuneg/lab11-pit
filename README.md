@@ -30,3 +30,26 @@ The starter had six passing tests. `results/jacoco-start.csv` reports 25/25 line
 Line coverage says the lines ran; it does not say assertions would detect a changed return value or altered decision. The low mutation score exposes that gap: many changes to behavior passed despite every source line executing.
 
 The full Maven and PIT console output and machine-readable JaCoCo CSV are saved as `results/mvn-verify-start.txt`, `results/pit-start.txt`, and `results/jacoco-start.csv`.
+
+## A — Classification of the 46 surviving mutants
+
+The initial PIT HTML report shows 46 survivors out of 63. I classify all as **test missing**, not equivalent: each mutation can alter an observable grade, GPA, exception, or scholarship result for an input in the documented specification. No initial survivor is being dismissed as equivalent.
+
+| Code location | Surviving mutation(s) | Classification | Test action |
+|---|---|---|---|
+| `letterGrade` input validation | 2 changed conditional boundary | Test missing: accepting/rejecting exactly 0 or 100 changes valid-input behavior. | Assert boundary grades 0 and 100. |
+| `letterGrade`, `score >= 90` | 1 replaced return value, 1 boundary, 1 comparison forced true, 1 forced false | Test missing: each can change which grade a score receives. | Assert exact grades and boundary-neighbor inputs. |
+| `letterGrade`, `score >= 80` | 1 replaced return value, 1 boundary, 1 comparison forced true, 1 forced false | Test missing: the B cutoff and branch outcome are observable in the result. | Assert exact grades at 80 and 79.99. |
+| `letterGrade`, `score >= 70` | 1 replaced return value, 1 boundary, 1 comparison forced true, 1 forced false | Test missing: the C cutoff and branch outcome can change a grade. | Assert exact grades at 70 and 69.99. |
+| `letterGrade`, `score >= 60` | 1 replaced return value, 1 boundary, 1 comparison forced true, 1 comparison forced false | Test missing: the D/F cutoff and return value are observable. | Assert exact grades at 60 and 59.99. |
+| `letterGrade` fallback | 1 replaced return value | Test missing: changing F to an empty string violates the grade mapping. | Assert exact F results. |
+| `gpa` switch | 1 switch default moved to first case | Test missing: F can then receive A's grade points instead of zero. | Assert exact GPA for every letter-grade case, including F. |
+| `gpa`, B and D cases | 2 double additions replaced with subtraction | Test missing: arithmetic changes the computed average. | Assert exact GPA values with B and D grades. |
+| `gpa` final return | 1 double return replaced with `0.0` | Test missing: nonzero expected averages distinguish the mutated return. | Assert exact GPA values, including nonzero cases. |
+| `scholarship` input validation | 2 changed conditional boundary, 1 comparison forced true | Test missing: boundary and valid input values determine whether the method throws. | Test GPA 0/4, negative GPA/credits, and credits 0. |
+| `scholarship`, violation check | 2 conditional equality checks forced true/false | Test missing: changing the violation decision changes award eligibility. | Assert exact zero with a violation and normal awards without one. |
+| `scholarship`, 3.8/15 rule | 1 return replaced with zero, 4 comparison changes, 2 boundary changes | Test missing: return and each GPA/credit threshold can alter the award tier. | Assert exact award at and around both cutoffs. |
+| `scholarship`, 3.4/12 rule | 1 return replaced with zero, 4 comparison changes, 2 boundary changes | Test missing: return and each GPA/credit threshold can alter the award tier. | Assert exact award at and around both cutoffs. |
+| `scholarship`, 3.0 rule | 1 return replaced with zero, 2 comparison changes, 1 boundary change | Test missing: the minimum eligibility cutoff and award value are observable. | Assert exact award at 3.0 and immediately below. |
+
+PIT's HTML report was used to enumerate the survived mutation descriptions; the initial count agrees with the 46 survivors implied by `Generated 63 mutations Killed 17` in `results/pit-start.txt`.
