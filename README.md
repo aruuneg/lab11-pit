@@ -53,3 +53,14 @@ The initial PIT HTML report shows 46 survivors out of 63. I classify all as **te
 | `scholarship`, 3.0 rule | 1 return replaced with zero, 2 comparison changes, 1 boundary change | Test missing: the minimum eligibility cutoff and award value are observable. | Assert exact award at 3.0 and immediately below. |
 
 PIT's HTML report was used to enumerate the survived mutation descriptions; the initial count agrees with the 46 survivors implied by `Generated 63 mutations Killed 17` in `results/pit-start.txt`.
+
+## B — Strengthening the tests
+
+### B1 — Exact-value assertions
+
+I replaced the grade `assertNotNull` checks and the GPA/scholarship range assertions with exact expected values. This made errors in returned grades, averages, and award amounts visible without adding new inputs.
+
+| Measurement | PIT result | Evidence |
+|---|---:|---|
+| Starter | 17/63 killed (27%) | `results/pit-start.txt` |
+| B1 exact assertions | 45/63 killed (71%) | `results/pit-B1.txt` |
