@@ -1,9 +1,9 @@
-# Lab 11: Mutation Testing with PIT
+# Лаборатори 11: PIT-ээр мутацийн тест
 
-**Name:** ANAR BATBOLD  
-**Student code:** B170910823
+**Овог нэр:** ANAR BATBOLD  
+**Оюутны код:** B170910823
 
-## Environment
+## Ашигласан орчин
 
 `java -version`:
 
@@ -23,71 +23,74 @@ Default locale: en_US, platform encoding: Cp1252
 OS name: "windows 11", version: "10.0", arch: "amd64", family: "windows"
 ```
 
-## Initial measurement
+## Эхний хэмжилт
 
-The starter had six passing tests. `results/jacoco-start.csv` reports 25/25 lines covered (100%) but only 38/41 branches covered. The first PIT run generated 63 mutations and killed 17 (27%), as recorded in `results/pit-start.txt`.
+Эхлэлийн тестийн багцад 6 тест бүгд амжилттай ажилласан. `results/jacoco-start.csv`-д мөрийн хамралт 25/25 (100%), салааны хамралт 38/41 гэж гарсан. PIT 63 мутант үүсгэж, 17-г нь устгасан (27%); бүрэн гаралт нь `results/pit-start.txt` файлд байна.
 
-![JaCoCo report for the untouched starter: 25/25 lines and 38/41 branches](results/jacoco-start.png)
+![Эхлэлийн JaCoCo тайлан: 25/25 мөр, 38/41 салаа](results/jacoco-start.png)
 
-Line coverage says the lines ran; it does not say assertions would detect a changed return value or altered decision. The low mutation score exposes that gap: many changes to behavior passed despite every source line executing.
+Мөрийн хамралт нь мөр ажилласныг л харуулна; үр дүнгийн утга буруу болсон ч шалгалтууд илрүүлэх эсэхийг хэмждэггүй. Эхний мутацийн бага оноо нь кодын бүх мөр ажилласан ч бодит зан төлөвийн өөрчлөлтүүдийг олон тест илрүүлээгүйг харууллаа.
 
-The full Maven and PIT console output and machine-readable JaCoCo CSV are saved as `results/mvn-verify-start.txt`, `results/pit-start.txt`, and `results/jacoco-start.csv`.
+Maven, PIT-ийн бүрэн гаралт болон JaCoCo CSV тайланг `results/mvn-verify-start.txt`, `results/pit-start.txt`, `results/jacoco-start.csv` файлд хадгалсан.
 
-## A — Classification of the 46 surviving mutants
+## A — Амьд үлдсэн 46 мутантыг ангилах нь
 
-The initial PIT HTML report shows 46 survivors out of 63. I classify all as **test missing**, not equivalent: each mutation can alter an observable grade, GPA, exception, or scholarship result for an input in the documented specification. No initial survivor is being dismissed as equivalent.
+Эхний PIT HTML тайланд 63 мутантаас 46 нь амьд үлдсэн. Доорх бүх мутантыг **тест дутуу** гэж ангилсан: тус бүр нь тодорхойлолтод заасан оролтын үед ажиглагдах дүн, голч, алдаа эсвэл тэтгэлгийн үр дүнг өөрчилж чадна. Эхний хэмжилтийн аль ч мутантыг эквивалент гэж үзээгүй.
 
-| Code location | Surviving mutation(s) | Classification | Test action |
+Доорх арын тэмдэгт хашилттай англи хэллэгүүд нь PIT тайлангийн өөрийнх нь өөрчлөлтийн нэр; хаалтанд монгол тайлбарыг оруулав.
+
+| Кодын байрлал | Амьд үлдсэн өөрчлөлтүүд | Ангилал ба үндэслэл | Авах арга хэмжээ |
 |---|---|---|---|
-| `letterGrade` input validation | 2 changed conditional boundary | Test missing: accepting/rejecting exactly 0 or 100 changes valid-input behavior. | Assert boundary grades 0 and 100. |
-| `letterGrade`, `score >= 90` | 1 replaced return value, 1 boundary, 1 comparison forced true, 1 forced false | Test missing: each can change which grade a score receives. | Assert exact grades and boundary-neighbor inputs. |
-| `letterGrade`, `score >= 80` | 1 replaced return value, 1 boundary, 1 comparison forced true, 1 forced false | Test missing: the B cutoff and branch outcome are observable in the result. | Assert exact grades at 80 and 79.99. |
-| `letterGrade`, `score >= 70` | 1 replaced return value, 1 boundary, 1 comparison forced true, 1 forced false | Test missing: the C cutoff and branch outcome can change a grade. | Assert exact grades at 70 and 69.99. |
-| `letterGrade`, `score >= 60` | 1 replaced return value, 1 boundary, 1 comparison forced true, 1 comparison forced false | Test missing: the D/F cutoff and return value are observable. | Assert exact grades at 60 and 59.99. |
-| `letterGrade` fallback | 1 replaced return value | Test missing: changing F to an empty string violates the grade mapping. | Assert exact F results. |
-| `gpa` switch | 1 switch default moved to first case | Test missing: F can then receive A's grade points instead of zero. | Assert exact GPA for every letter-grade case, including F. |
-| `gpa`, B and D cases | 2 double additions replaced with subtraction | Test missing: arithmetic changes the computed average. | Assert exact GPA values with B and D grades. |
-| `gpa` final return | 1 double return replaced with `0.0` | Test missing: nonzero expected averages distinguish the mutated return. | Assert exact GPA values, including nonzero cases. |
-| `scholarship` input validation | 2 changed conditional boundary, 1 comparison forced true | Test missing: boundary and valid input values determine whether the method throws. | Test GPA 0/4, negative GPA/credits, and credits 0. |
-| `scholarship`, violation check | 2 conditional equality checks forced true/false | Test missing: changing the violation decision changes award eligibility. | Assert exact zero with a violation and normal awards without one. |
-| `scholarship`, 3.8/15 rule | 1 return replaced with zero, 4 comparison changes, 2 boundary changes | Test missing: return and each GPA/credit threshold can alter the award tier. | Assert exact award at and around both cutoffs. |
-| `scholarship`, 3.4/12 rule | 1 return replaced with zero, 4 comparison changes, 2 boundary changes | Test missing: return and each GPA/credit threshold can alter the award tier. | Assert exact award at and around both cutoffs. |
-| `scholarship`, 3.0 rule | 1 return replaced with zero, 2 comparison changes, 1 boundary change | Test missing: the minimum eligibility cutoff and award value are observable. | Assert exact award at 3.0 and immediately below. |
+| `letterGrade` оролтын шалгалт | 2 × `changed conditional boundary` (нөхцөлийн зааг өөрчилсөн) | Тест дутуу: 0 ба 100 дээр зөвшөөрөх эсвэл хориглох зан төлөв өөрчлөгдөнө. | 0, 100 онооны яг утгыг шалгах. |
+| `letterGrade`, `score >= 90` | 1 × `replaced return value`; 1 × `changed conditional boundary`; 1 × `removed conditional - replaced comparison check with true`; 1 × ижил өөрчлөлтийг `false` болгох | Тест дутуу: онооны ангилал, буцаах утга бодитоор өөрчлөгдөж болно. | Яг дүнг болон заагийн ойролцоох оноог шалгах. |
+| `letterGrade`, `score >= 80` | 1 × буцаах утгыг сольсон; 1 × зааг өөрчилсөн; харьцуулалтыг `true`, `false` болгосон тус бүр 1 | Тест дутуу: B дүнгийн зааг өөрчлөгдвөл дүн өөр гарна. | 80, 79.99 дээрх дүнг яг таг шалгах. |
+| `letterGrade`, `score >= 70` | 1 × буцаах утгыг сольсон; 1 × зааг өөрчилсөн; харьцуулалтыг `true`, `false` болгосон тус бүр 1 | Тест дутуу: C дүнгийн зааг болон салааны үр дүн өөрчлөгдөж болно. | 70, 69.99 дээрх дүнг яг таг шалгах. |
+| `letterGrade`, `score >= 60` | 1 × буцаах утгыг сольсон; 1 × зааг өөрчилсөн; харьцуулалтыг `true`, `false` болгосон тус бүр 1 | Тест дутуу: D/F зааг өөрчлөгдвөл буцаах дүн өөр гарна. | 60, 59.99 дээрх дүнг яг таг шалгах. |
+| `letterGrade`-ийн сүүлийн `F` салаа | 1 × `replaced return value` (буцаах утгыг сольсон) | Тест дутуу: `F`-ийн оронд хоосон тэмдэгт мөр буцаах нь тодорхойлолт зөрчинө. | `F` дүнг шалгах. |
+| `gpa`-ийн `switch` | 1 × `Changed switch default to be first case` (анхдагч салааг эхний болгосон) | Тест дутуу: `F` дүнгийн голч 0 биш, `A`-гийн оноо болж өөрчлөгдөнө. | `F`-ийг оролцуулж бүх үсгэн дүнгийн голчийг яг таг шалгах. |
+| `gpa`, B ба D салбар | 2 × `Replaced double addition with subtraction` (нэмэх үйлдлийг хасах болгосон) | Тест дутуу: оноо хасах үйлдэл голчийг өөрчилнө. | B, D орсон голчийг яг таг шалгах. |
+| `gpa`-ийн төгсгөлийн буцаалт | 1 × `replaced double return with 0.0d` | Тест дутуу: тэгээс ялгаатай голч хүлээгдэж буй утгатай таарахгүй. | Тэгээс ялгаатай голчийг яг таг шалгах. |
+| `scholarship` оролтын шалгалт | 2 × `changed conditional boundary`; 1 × харьцуулалтыг `true` болгосон | Тест дутуу: заагийн болон зөвшөөрөгдөх утгууд шидэх алдаа байгаа эсэхийг өөрчилнө. | GPA 0/4, сөрөг GPA/кредит, кредит 0-ийг шалгах. |
+| `scholarship`, зөрчлийн шалгалт | 2 × `removed conditional - replaced equality check with true/false` | Тест дутуу: зөрчлийг үл тоох эсвэл эсрэгээр нь үзэхэд тэтгэлгийн эрх өөрчлөгдөнө. | Зөрчилтэй үед 0, зөрчилгүй үед зөв тэтгэлгийг шалгах. |
+| `scholarship`, 3.8/15 нөхцөл | 1 × буцаалтыг 0 болгосон; 4 × харьцуулалтыг өөрчилсөн; 2 × зааг өөрчилсөн | Тест дутуу: GPA, кредитийн хоёр зааг болон буцаах дүн тэтгэлгийн түвшинг өөрчилнө. | Хоёр зааг дээр болон ойр орчимд яг таг шалгах. |
+| `scholarship`, 3.4/12 нөхцөл | 1 × буцаалтыг 0 болгосон; 4 × харьцуулалтыг өөрчилсөн; 2 × зааг өөрчилсөн | Тест дутуу: GPA, кредитийн хоёр зааг болон буцаах дүн тэтгэлгийн түвшинг өөрчилнө. | Хоёр зааг дээр болон ойр орчимд яг таг шалгах. |
+| `scholarship`, 3.0 нөхцөл | 1 × буцаалтыг 0 болгосон; 2 × харьцуулалтыг өөрчилсөн; 1 × зааг өөрчилсөн | Тест дутуу: хамгийн бага GPA болон олгох тэтгэлгийн утга ажиглагдахуйц өөрчлөгдөнө. | 3.0 дээр болон яг доор нь шалгах. |
 
-PIT's HTML report was used to enumerate the survived mutation descriptions; the initial count agrees with the 46 survivors implied by `Generated 63 mutations Killed 17` in `results/pit-start.txt`.
+Амьд мутантуудыг PIT-ийн HTML тайлангаас нэг бүрчлэн шалгасан; ангиллын нийлбэр болох 46 нь `results/pit-start.txt` дахь `Generated 63 mutations Killed 17` мөртэй таарна.
 
-## B — Strengthening the tests
+## B — Тестүүдийг сайжруулах
 
-### B1 — Exact-value assertions
+### B1 — Яг утгыг шалгах assertion
 
-I replaced the grade `assertNotNull` checks and the GPA/scholarship range assertions with exact expected values. This made errors in returned grades, averages, and award amounts visible without adding new inputs.
+Дүнгийн `assertNotNull`, голч болон тэтгэлгийн зөвхөн муж шалгадаг assertion-уудыг хүлээгдэж буй яг утгатай `assertEquals` болгон өөрчилсөн. Ингэснээр шинэ оролт нэмэлгүйгээр буцаах дүн, голч, тэтгэлгийн алдааг илрүүлдэг болсон.
 
-| Measurement | PIT result | Evidence |
+| Хэмжилт | PIT-ийн үр дүн | Нотолгоо |
 |---|---:|---|
-| Starter | 17/63 killed (27%) | `results/pit-start.txt` |
-| B1 exact assertions | 45/63 killed (71%) | `results/pit-B1.txt` |
+| Эхлэлийн багц | 17/63 мутант устгасан (27%) | `results/pit-start.txt` |
+| B1 — яг утгын шалгалт | 45/63 мутант устгасан (71%) | `results/pit-B1.txt` |
 
-### B2 — Boundary and input-limit cases
+### B2 — Зааг болон оролтын хязгаарын тест
 
-I added exact checks at every letter-grade cutoff and its adjacent lower value, including 0 and 100. Scholarship tests check both 3.8/15 and 3.4/12 thresholds, the 3.0 minimum, GPA limits 0 and 4, credit limit 0, and invalid negative inputs; the exact GPA assertions already exercise A/B/C/D/F switch results.
+Үсгэн дүнгийн босго бүр болон босгоос шууд доош утгад яг дүнг шалгах тест нэмсэн; үүнд 0, 100 багтана. Тэтгэлгийн тестүүдэд 3.8/15, 3.4/12 зааг, 3.0 доод босго, GPA 0/4, кредит 0, мөн сөрөг утгуудыг шалгасан. Голчийн яг утгын шалгалтууд `A/B/C/D/F` бүх `switch` салбарыг хамарна.
 
-| Measurement | PIT result | Evidence |
+| Хэмжилт | PIT-ийн үр дүн | Нотолгоо |
 |---|---:|---|
-| B2 boundary and limit tests | 63/63 killed (100%) | `results/pit-B2.txt` |
+| B2 — зааг ба хязгаарын тест | 63/63 мутант устгасан (100%) | `results/pit-B2.txt` |
 
-Final JaCoCo verification reports 25/25 lines and 41/41 branches in `results/jacoco-final.csv`. `results/mvn-verify-final.txt` records all 9 test methods passing.
+Эцсийн JaCoCo тайлан `results/jacoco-final.csv`-д 25/25 мөр, 41/41 салаа хамарсныг харуулна. `results/mvn-verify-final.txt`-д 9 тестийн арга бүгд амжилттай ажилласан.
 
-![Final PIT report: 63/63 mutations killed](results/pit-final.png)
+![Эцсийн PIT тайлан: 63/63 мутант устгасан](results/pit-final.png)
 
-## C — Manual mutation without PIT
+## C — PIT ашиглахгүйгээр гараар мутант үүсгэх
 
-I manually changed `gpa >= 3.8` to `gpa > 3.8` and ran `mvn test`. The test `scholarship_returnsExactAwardsAtThresholds` failed with `expected: <100> but was: <70>`; this is preserved in `results/mvn-test-manual-mutant.txt`. I restored `src/main` afterward; it is unchanged from the `Starter` commit.
+`gpa >= 3.8` нөхцөлийг гараар `gpa > 3.8` болгож өөрчлөөд `mvn test` ажиллуулсан. `scholarship_returnsExactAwardsAtThresholds` тест `expected: <100> but was: <70>` алдаагаар унасан; гаралт нь `results/mvn-test-manual-mutant.txt` файлд хадгалагдсан. Дараа нь `src/main`-ийг сэргээсэн бөгөөд Starter commit-той харьцуулахад өөрчлөгдөөгүй.
 
-As an equivalent mutant example, changing `if (hasViolation)` to `if (hasViolation == true)` still passes all 9 test methods (`results/mvn-test-equivalent-mutant.txt`). The expressions have the same truth table and produce the same result for every input, so no test can distinguish them.
+Эквивалент мутантын жишээ болгон `if (hasViolation)`-ийг `if (hasViolation == true)` болгон өөрчилж үзэхэд 9 тест бүгд тэнцсэн (`results/mvn-test-equivalent-mutant.txt`). Эдгээр илэрхийлэл бүх оролтод ижил үнэн/худал утгатай, ижил үр дүн гаргадаг тул ямар ч тест тэдгээрийг ялгаж чадахгүй.
 
-## Conclusion
+## Дүгнэлт
 
-Line and branch coverage measure execution, while mutation testing asks whether assertions detect changes in behavior. The starter executed every line but killed only 17 of 63 mutations, showing that execution alone did not establish test strength. Replacing range and non-null checks with exact expected values raised the score to 71%. Adding boundary tests raised it to 100%, including detection of threshold changes. PIT is useful for evaluating AI-generated tests because it checks what those tests can detect, not just which lines they execute. Surviving mutants then point to missing input cases or require a careful equivalence argument. Strong tests need both broad execution and assertions tied to the specification.
+Мөр ба салааны хамралт кодын аль хэсэг ажилласныг хэмждэг бол мутацийн тест assertion-ууд зан төлөвийн өөрчлөлтийг илрүүлж чадах эсэхийг шалгадаг. Эхлэлийн багц бүх мөрийг ажиллуулсан ч 63 мутантын 17-г л устгасан нь ажилласан мөр бүр хүчтэй тесттэй гэсэн үг бишийг харуулсан. Муж болон хоосон биш эсэхийг шалгадаг assertion-уудыг яг хүлээгдэж буй утгаар сольсноор оноо 71% болсон. Заагийн тестүүдийг нэмснээр босгын өөрчлөлтүүд илэрч, оноо 100%-д хүрсэн. PIT нь AI-гаар үүсгэсэн тестүүдийг үнэлэхэд хэрэгтэй, учир нь зөвхөн ажилласан мөрийг бус, тестүүд өөрчлөлтийг барьж чадах эсэхийг шалгана. Амьд мутантууд нь дутуу оролтын тест эсвэл эквивалент эсэхийг нягтлах шаардлагыг илтгэнэ. Найдвартай тестэд өргөн хамралт төдийгүй тодорхойлолтод тулгуурласан яг утгын шалгалт шаардлагатай.
 
-GitHub Copilot assisted with test improvements, mutation-report interpretation, and documentation; all Maven/PIT runs and measurements above were executed and checked in this workspace.
-GitHub Copilot assisted with test improvements, mutation-report interpretation, and documentation; all Maven/PIT runs and measurements above were executed and checked in this workspace.
+GitHub Copilot-ийг тестийг сайжруулах, мутацийн тайланг тайлбарлах, баримтжуулахад ашигласан; дээрх Maven/PIT хэмжилтүүдийг энэ ажлын орчинд өөрөө ажиллуулж шалгасан.
+
+JaCoCo/PIT тайлангийн зураг болон Maven/PIT-ийн бүрэн текст гаралтыг багаж өөрөө англи хэлээр үүсгэдэг тул хэмжилтийн нотолгоог шалгах боломжтой хэвээр байлгахын тулд эх хэлбэрээр нь хадгалсан. Кодын арга, тестийн нэр, хэрэгслийн нэр болон PIT-ийн мутаторын нэрийг тайлантай тулгаж шалгах шаардлагатай учир өөрчлөөгүй.
