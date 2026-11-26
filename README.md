@@ -27,6 +27,8 @@ OS name: "windows 11", version: "10.0", arch: "amd64", family: "Windows"
 
 The starter had six passing tests. `results/jacoco-start.csv` reports 25/25 lines covered (100%) but only 38/41 branches covered. The first PIT run generated 63 mutations and killed 17 (27%), as recorded in `results/pit-start.txt`.
 
+![JaCoCo report for the untouched starter: 25/25 lines and 38/41 branches](results/jacoco-start.png)
+
 Line coverage says the lines ran; it does not say assertions would detect a changed return value or altered decision. The low mutation score exposes that gap: many changes to behavior passed despite every source line executing.
 
 The full Maven and PIT console output and machine-readable JaCoCo CSV are saved as `results/mvn-verify-start.txt`, `results/pit-start.txt`, and `results/jacoco-start.csv`.
@@ -64,3 +66,17 @@ I replaced the grade `assertNotNull` checks and the GPA/scholarship range assert
 |---|---:|---|
 | Starter | 17/63 killed (27%) | `results/pit-start.txt` |
 | B1 exact assertions | 45/63 killed (71%) | `results/pit-B1.txt` |
+
+### B2 — Boundary and input-limit cases
+
+I added exact checks at every letter-grade cutoff and its adjacent lower value, including 0 and 100. Scholarship tests check both 3.8/15 and 3.4/12 thresholds, the 3.0 minimum, GPA limits 0 and 4, credit limit 0, and invalid negative inputs; the exact GPA assertions already exercise A/B/C/D/F switch results.
+
+| Measurement | PIT result | Evidence |
+|---|---:|---|
+| B2 boundary and limit tests | 63/63 killed (100%) | `results/pit-B2.txt` |
+
+Final JaCoCo verification reports 25/25 lines and 41/41 branches in `results/jacoco-final.csv`. `results/mvn-verify-final.txt` records all 9 test methods passing.
+
+![Final PIT report: 63/63 mutations killed](results/pit-final.png)
+
+GitHub Copilot assisted with test improvements, mutation-report interpretation, and documentation; all Maven/PIT runs and measurements above were executed and checked in this workspace.
