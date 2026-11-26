@@ -20,7 +20,7 @@ Apache Maven 3.9.16 (2bdd9fddda4b155ebf8000e807eb73fd829a51d5)
 Maven home: C:\apache-maven-3.9.16
 Java version: 17.0.21.0.2, vendor: Microsoft, runtime: C:\Program Files\Microsoft\jdk-17.0.21.21-hotspot
 Default locale: en_US, platform encoding: Cp1252
-OS name: "windows 11", version: "10.0", arch: "amd64", family: "Windows"
+OS name: "windows 11", version: "10.0", arch: "amd64", family: "windows"
 ```
 
 ## Initial measurement
