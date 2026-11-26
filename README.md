@@ -79,4 +79,15 @@ Final JaCoCo verification reports 25/25 lines and 41/41 branches in `results/jac
 
 ![Final PIT report: 63/63 mutations killed](results/pit-final.png)
 
+## C — Manual mutation without PIT
+
+I manually changed `gpa >= 3.8` to `gpa > 3.8` and ran `mvn test`. The test `scholarship_returnsExactAwardsAtThresholds` failed with `expected: <100> but was: <70>`; this is preserved in `results/mvn-test-manual-mutant.txt`. I restored `src/main` afterward; it is unchanged from the `Starter` commit.
+
+As an equivalent mutant example, changing `if (hasViolation)` to `if (hasViolation == true)` still passes all 9 test methods (`results/mvn-test-equivalent-mutant.txt`). The expressions have the same truth table and produce the same result for every input, so no test can distinguish them.
+
+## Conclusion
+
+Line and branch coverage measure execution, while mutation testing asks whether assertions detect changes in behavior. The starter executed every line but killed only 17 of 63 mutations, showing that execution alone did not establish test strength. Replacing range and non-null checks with exact expected values raised the score to 71%. Adding boundary tests raised it to 100%, including detection of threshold changes. PIT is useful for evaluating AI-generated tests because it checks what those tests can detect, not just which lines they execute. Surviving mutants then point to missing input cases or require a careful equivalence argument. Strong tests need both broad execution and assertions tied to the specification.
+
+GitHub Copilot assisted with test improvements, mutation-report interpretation, and documentation; all Maven/PIT runs and measurements above were executed and checked in this workspace.
 GitHub Copilot assisted with test improvements, mutation-report interpretation, and documentation; all Maven/PIT runs and measurements above were executed and checked in this workspace.
